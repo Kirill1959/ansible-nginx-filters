@@ -1,0 +1,36 @@
+---
+- name: Настройка Nginx со страницей о сервере
+  hosts: webservers
+  gather_facts: true
+
+  vars:
+    web_root: "{{ '/var/www/html' if ansible_facts['os_family'] == 'Debian' else '/usr/share/nginx/html' }}"
+
+  tasks:
+    - name: Показать системное имя сервера
+      ansible.builtin.debug:
+        msg: "hostname = {{ ansible_facts['hostname'] }}, алиас в inventory = {{ inventory_hostname }}"
+
+    - name: Установить Nginx (Debian)
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Установить Nginx (Rocky)
+      ansible.builtin.dnf:
+        name: nginx
+        state: present
+      when: ansible_facts['os_family'] == 'RedHat'
+
+    - name: Разместить страницу из шаблона
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: "{{ web_root }}/index.html"
+        mode: "0644"
+
+    - name: Запустить Nginx, если он не запущен (в контейнере нет systemd)
+      ansible.builtin.shell: test -s /run/nginx.pid && kill -0 "$(cat /run/nginx.pid)" 2>/dev/null || nginx
+      register: nginx_start
+      changed_when: false

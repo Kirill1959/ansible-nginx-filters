@@ -1,0 +1,15 @@
+services:
+  debian-web:
+    build: ./docker/debian
+    container_name: debian-web
+    hostname: debian-host
+    ports:
+      - "2221:22"
+      - "8081:80"
+  rocky-web:
+    build: ./docker/rocky
+    container_name: rocky-web
+    hostname: rocky-host
+    ports:
+      - "2232:22"
+      - "8092:80"
